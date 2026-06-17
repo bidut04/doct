@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+enum Role {
+  USER
+  ADMIN
+}
+enum RequestMethod {
+  GET
+  POST
+  PUT
+  DELETE
+  PATCH
+}
+model user {
+  id    String @id @default(cuid())
+  email String @unique
+  name  String?
+  refreshToken String?
+  password String
+  conformPassword String
+  role Role @default(USER)
+  // Relations
+  worksSpaces worksSpace[]
+  worksSpaceUsers worksSpaceUser[]
+
+  createdAt DateTime @default(now())
+
+  @@map("users")
+  @@index([email], name: "email_index")
+}
+model worksSpace {
+  id String @id @default(cuid())
+  name String
+  description String?
+  ownerId String
+  owner user @relation(fields: [ownerId], references: [id])
+  worksSpaceUsers worksSpaceUser[]
+  collections Collection[]
+  createdAt DateTime @default(now())
+
+  @@map("worksSpaces")
+}
+model worksSpaceUser {
+  id String @id @default(cuid())
+  userId String
+  worksSpaceId String
+  user user @relation(fields: [userId], references: [id])
+  worksSpace worksSpace @relation(fields: [worksSpaceId], references: [id])
+  @@map("worksSpaceUsers")
+}
+
+
+
+model Collection {
+  id String @id @default(cuid())
+  name String
+  description String?
+  requests request[]
+  worksSpaceId String
+  worksSpace worksSpace @relation(fields: [worksSpaceId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  @@map("collections")
+  @@index([name])
+}
+model request {
+id String @id @default(cuid())
+path String
+method RequestMethod
+collectionId String
+headers  Json?
+body Json?
+collection Collection @relation(fields: [collectionId], references: [id])
+createdAt DateTime @default(now())
+updatedAt DateTime @default(now())
+@@map("requests")
+}
